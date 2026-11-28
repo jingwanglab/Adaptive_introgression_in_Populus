@@ -3,7 +3,7 @@
 Scripts for Sang et al (2026) Adaptive introgression promotes forest trees to adapt to rapid climate change，submitted
 
 
-##1-Variant-calling
+## 1-Variant-calling
 
 Call_SNP
 
@@ -26,7 +26,7 @@ Call_indel
 (2) filter - Scripts to performe multiple filtering steps to only retain high-quality Indels for downstream analysis.
 
 
-##2-Population_genetics
+## 2-Population_genetics
 
 (1) 1structure.sh - Script to perform structure analyses.
 
@@ -47,7 +47,7 @@ Call_indel
 (9) 9phlash.py – Script to inferred population size history.
 
 
-##3-adaptative_introgression
+## 3-adaptative_introgression
 
 introgression
 
@@ -72,7 +72,7 @@ local_adaptation
 (4) 4beagle_eff.sh - Script to annote the vcf-format file.
 
 
-##4-prediction
+## 4-prediction
 
 genenomic_offst
 
