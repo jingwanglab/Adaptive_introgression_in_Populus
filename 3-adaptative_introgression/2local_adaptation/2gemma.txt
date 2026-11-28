@@ -1,0 +1,40 @@
+#!/bin/bash
+shfile="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/gemma.sh"
+gemma="/usr_storage2/syp/software/GEMMA/gemma"
+env_file="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/env_ID.txt"
+infile="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/pda410_maf0.05"
+outdir="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/Univariate"
+assco_file="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/assoc.txt"
+outdir_summary="/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/Univariate/summary"
+if [ -f $shfile ];then
+	rm $shfile
+fi
+
+i=1
+while read line
+do
+	bio=$line
+	echo "cd $outdir;$gemma -bfile $infile -k $assco_file -n $i -lmm 4 -o $bio" >> $shfile
+	let i=i+1
+done < $env_file
+
+####### adjust ############
+
+#! /usr_storage/syp/.conda/envs/bgcR/bin/Rscript
+.libPaths("/usr_storage/syp/.conda/envs/bgcR/lib/R/library")
+library(data.table)
+library(qvalue)
+files=list.files("/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/Univariate/output",full.names = F,pattern = ".assoc.txt")
+for (i in 1:length(files)){
+  path=paste("/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/Univariate/output/",files[i],sep="")
+  a=unlist(strsplit(files[i],split=".assoc.txt"))
+  bio=a[1]
+  data=fread(path,header=T)
+  data=as.data.frame(data)
+  data=data[,c(2,13,14,15)]
+  data["q1"]=qvalue(data$p_wald)$qvalues
+  data["q2"]=qvalue(data$p_lrt)$qvalues
+  data["q3"]=qvalue(data$p_score)$qvalues
+  data=subset(data,data$q1<=0.05 | data$q2<=0.05 | data$q3<=0.05)
+  write.table(data$rs,file=paste("/usr_storage2/syp/DOCTOR/GEA_NEW/GEMMA/Univariate/summary/",bio,"_q05.txt",sep=""),row.names=F,col.names=T,quote=F)
+}

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -e
+inputdir="/usr_storage2/syp/DOCTOR/pro_pda/pi_dxy/vcf"
+pop_file="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/pop5.txt"
+OUTDIR_pi="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/pi"
+OUTDIR_pizarr="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/pi_zarr"
+OUTDIR_dxy="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/dxy"
+OUTDIR_dxyzarr="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/dxy_zarr"
+shfile="/usr_storage2/syp/DOCTOR/pro_pda/type5/pi_dxy/pi_dxy.sh"
+
+if [ -f $shfile ];then
+        rm $shfile
+fi
+
+for vcf in $inputdir/*.gz
+do
+        chr=`basename $vcf .410.rmindel.maxalleles2.DP.GQ.RGQ.bed.max0.8.recode.vcf.gz`
+        out_pi=${chr}_pi
+        out_dxy=${chr}_dxy
+        sh_pi=${chr}.pi.sh
+        sh_dxy=${chr}.dxy.sh
+        echo "cd $OUTDIR_pi;pixy --stats pi --vcf $vcf --window_size 10000 --populations $pop_file --bypass_invariant_check yes --output_folder $OUTDIR_pi --output_prefix $out_pi" >> $shfile
+        echo "cd $OUTDIR_dxy;pixy --stats dxy --vcf $vcf --window_size 10000 --populations $pop_file --bypass_invariant_check yes --output_folder $OUTDIR_dxy --output_prefix $out_dxy" >> $shfile
+done
+

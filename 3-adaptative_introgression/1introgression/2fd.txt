@@ -1,0 +1,4 @@
+（1）format transition：
+python3 /usr_storage2/syp/software/genomics_general/VCF_processing/parseVCF.py -i /usr_storage2/syp/DOCTOR/Twisst/10kb/fd_10kb/Fd/Fd.vcf.gz -o Fd.geno.gz
+（2）ABBA ：
+python3 /usr_storage2/syp/software/genomics_general/ABBABABAwindows.py -g Fd.geno.gz -f phased -w 10000 -m 500 -s 10000 -P1 Ne -P2 Ce -P3 rot -O outgroup -T 2 --popsFile /usr_storage2/syp/DOCTOR/Twisst/10kb/fd_10kb/Fd/sample-group.txt --writeFailedWindows -o ABBA_rotCe.csv

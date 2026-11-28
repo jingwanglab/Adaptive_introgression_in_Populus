@@ -1,0 +1,5 @@
+
+#### run twisst
+cd $outdir_10kb;python $phyml_tool -g $file --prefix $outprefix_10kb -w 10000 --windType coordinate --model GTR --phyml $phyml -T 4 -M 50
+#### calculate weighting
+cd $outdir/$dir;python3 $twisst_tool -t $file -w $outdir/$dir/$chr.weights.csv -g pda -g center -g pro -g outgroup --outgroup outgroup --method fixed --iterations 10000 --groupsFile /usr_storage2/syp/DOCTOR/Twisst/vcf/sample-group_A_B.txt -D $outdir/$dir/$chr.distance.csv

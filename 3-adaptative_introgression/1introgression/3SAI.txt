@@ -1,0 +1,6 @@
+(1) perform Sai
+for i in {1..19};do
+        echo "sai score --vcf $indir/Fd_chr${i}.recode.vcf.gz --anc-alleles $bed_dir/anc_chr${i}.bed --chr-name chr${i} --win-len 10000 --win-step 10000 --config $Contig --output $outdir/Sai_chr${i}.scores.tsv " >> $sh_file
+done
+(2) find outliers
+sai outlier --score /SYP_storage1/syp/Sai/result/Sai_chr1.scores.tsv --output-prefix /SYP_storage1/syp/Sai/result/summary/Sai_chr1.outlier09.txt --quantile 0.9

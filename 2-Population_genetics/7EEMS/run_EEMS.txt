@@ -1,0 +1,46 @@
+#!/bin/bash
+set -e
+EEMS="/usr_storage2/syp/DOCTOR/EEMS"
+OUTDIR="/w/00/g/g00/sangyupeng/xiangyang/EEMS"
+sh_file="/usr_storage2/syp/DOCTOR/EEMS/pda_EEMS.sh"
+#create 2000 3000 4000 OUTDIR
+array1=(400 600)
+for var in ${array1[@]};
+do	
+	if [ ! -d $OUTDIR/$var ];then
+	mkdir $OUTDIR/$var
+	fi
+done
+
+#create params_file and outdir:
+array2=(400 600) 
+seeds=(101 102 103 104 105 106 107 108 109 110)
+for var in ${array2[@]};
+do
+	for seed in ${seeds[@]};
+	do
+		if [ ! -d $OUTDIR/$var/$var-$seed ];then
+        	mkdir $OUTDIR/$var/$var-$seed
+        	fi
+		if [ ! -d $OUTDIR/$var/$var-$seed/mcmcpath ];then
+                mkdir $OUTDIR/$var/$var-$seed/mcmcpath
+                fi
+		echo "datapath = $OUTDIR/$var/pda410.hq
+mcmcpath = $OUTDIR/$var/$var-$seed/mcmcpath
+nIndiv = 410
+nSites = 440369
+nDemes = $var
+diploid = true
+numMCMCIter = 2000000
+numBurnIter = 1000000
+numThinIter = 9999
+seed = $seed" > $OUTDIR/$var/params-eems_run_$var-$seed.ini
+	done
+done
+#create commend_line
+for ini in $OUTDIR/*/*.ini
+do
+	outdir=${ini%/*}
+	ini_file=${ini##*/}
+	echo "cd $outdir;$EEMS --params $ini_file" >> $sh_file
+done

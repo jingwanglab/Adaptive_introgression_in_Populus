@@ -1,0 +1,61 @@
+#!/bin/bash
+set -e
+envdir="/export2/home/longzq/syp/pda410/LEA/pda410/env"
+Outdir="/export2/home/longzq/syp/pda410/LEA/pda410/lfmm2"
+lfmm_file="/export2/home/longzq/syp/pda410/LEA/pda410/pda410.lfmm"
+sh_file="/export2/home/longzq/syp/pda410/LEA/pda410/lfmm2_run/lfmm2_submit.sh"
+for env_file in $envdir/*.env
+do
+	env=`basename $env_file .env`	
+	if [ ! -d $Outdir/$env ];then
+        mkdir $Outdir/$env
+        fi
+	R_script="$env".R
+	run_file="$env".sh
+	out_mod="$env"_Mod
+	out_pv="$env"_pv
+	out_csv="$env"_410.csv
+	out_pdf="$env".pdf
+	out_csv_q="$env"_410q05.csv
+	echo "#! /export/software/R/R4.1.0/bin/Rscript --no-save --no-restore
+.libPaths(\"/export2/home/longzq/.conda/envs/R_syp/lib/R/library\")
+library(LEA)
+library(qvalue)
+library(data.table)	
+library(qqman)
+library(stringr)
+setwd(\"$Outdir/$env\")
+input_lfmm=fread(\"/export2/home/longzq/syp/pda410/LEA/pda410/pda410.lfmm\",head=F)
+input_env=read.table(\"$env_file\",head=F)
+mod <- lfmm2(input = input_lfmm, env = input_env, K = 3)
+save(mod,file=\"$out_mod\")
+pv <- lfmm2.test(object = mod,
+        input = input_lfmm,
+        env = input_env,
+        linear = TRUE)
+save(pv,file=\"$out_pv\")
+ID_type=fread(\"/export2/home/longzq/syp/pda410/raw/ID.txt\",head=F)
+result=fread(\"/export2/home/longzq/syp/pda410/LEA/pda410/ID_position.txt\",head=F)
+colnames(result)=c(\"CHR\",\"ID\")
+result\$type=ID_type\$V1
+result\$length=ID_type\$V2
+result\$pvalues=pv\$pvalues[,1]
+qvalues=qvalue(result\$pvalues,fdr.level=0.05)
+result\$qvalues=qvalues\$qvalues
+write.csv(result,file=\"$out_csv\",quote=F,row.names=F)
+result2=subset(result,qvalues <=0.05)
+write.csv(result2,file=\"$out_csv_q\",quote=F,row.names=F)
+raw_data=result[,c(2,5)]
+raw_data=subset(raw_data,pvalues<=0.08)
+a=data.frame(str_split_fixed(raw_data\$ID,\":\",2))
+plot_data=data.frame(matrix(nrow=nrow(a)))
+plot_data\$CHR=gsub(\"chr\",\"\",a\$X1)
+plot_data\$BP=a\$X2
+plot_data=as.data.frame(lapply(plot_data,as.numeric)) 
+plot_data\$SNP=raw_data\$ID
+plot_data\$P=raw_data\$pvalues
+pdf(\"$out_pdf\")
+manhattan(plot_data, col = c(\"royalblue4\", \"darksalmon\"), suggestiveline = -log10(1e-05), genomewideline = -log10(5e-08), annotatePval = 5e-08, annotateTop = FALSE)
+dev.off()" > $Outdir/$env/$R_script	
+	echo "Rscript $Outdir/$env/$R_script" >> $sh_file
+done

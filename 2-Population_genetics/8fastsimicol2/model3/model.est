@@ -1,0 +1,26 @@
+
+// Priors and rules file
+// *********************
+[PARAMETERS]
+//#isInt? #name   #dist.#min  #max
+//all Ns are in number of haploid individuals
+1	ANC1	unif	10000	1000000	output  bounded
+1	ANC2	unif	10000	1000000	output  bounded
+1	NPOP1	unif	10000	1000000	output  bounded
+1	NPOP2	unif	10000	1000000	output  bounded
+1	NPOP3	unif	10000	1000000	output  bounded
+1	T1	unif	10000	20000	output   bounded
+1	TINT	unif	10000	40000	output   bounded
+0	MIG21	logunif	1e-6	1e-2	output  bounded
+0	MIG12	logunif	1e-6	1e-2	output  bounded
+0	MIG32	logunif	1e-6	1e-2	output  bounded
+0	MIG23	logunif	1e-6	1e-2	output  bounded
+
+
+
+[RULES]
+
+[COMPLEX PARAMETERS]
+1 T2 = T1 + TINT output
+0 RES1 = ANC2/NPOP1 hide
+0 RES0 = ANC1/ANC2 hide

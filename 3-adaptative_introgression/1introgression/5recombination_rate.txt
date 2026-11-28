@@ -1,0 +1,12 @@
+library(FastEPRR)
+args <- commandArgs(trailingOnly=TRUE)
+i=args[1]
+setwd("/usr_storage2/syp/DOCTOR/Twisst/10kb/Roh_10kb/split_chr")
+### step1 ###
+FastEPRR_VCF_step1(vcfFilePath = paste("/usr_storage2/syp/DOCTOR/Twisst/Roh_10kb/split_chr/center_chr",i,".recode.vcf",sep=""),erStart=1,winLength = 10000,stepLength=10000,srcOutputFilePath =paste("/usr_storage2/syp/DOCTOR/Twisst/10kb/Roh_10kb/split_chr/step1/chr",i,"/center_chr",i,sep=""))
+
+### step2 ###
+FastEPRR_VCF_step2(srcFolderPath = paste(indir,"/step1/chr",i,sep=""),replicateNum=200,DXOutputFolderPath=paste(indir,"/step2/chr",i,sep=""))
+
+### step3 ###
+FastEPRR_VCF_step3(srcFolderPath = paste(indir,"/step1/chr",i,sep=""), DXFolderPath = paste(indir,"/step2/chr",i,sep=""),finalOutputFolderPath = paste(indir,"/step3",sep=""))

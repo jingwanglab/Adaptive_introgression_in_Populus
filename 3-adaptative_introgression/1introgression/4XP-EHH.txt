@@ -1,0 +1,4 @@
+(1) run xpehh
+selscan --xpehh --vcf $center_dir/center_chr${i}.recode.vcf --vcf-ref $pda_dir/pda_chr${i}.recode.vcf --map $pda_dir/center_chr${i}.map --pmap --alt --threads 3 --out xpehh10kb_chr${i}
+(2) norm
+norm --xpehh --files *.out --bp-win --winsize 10000

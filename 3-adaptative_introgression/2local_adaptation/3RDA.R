@@ -1,0 +1,45 @@
+.libPaths("/export2/home/longzq/.conda/envs/R_syp/lib/R/library")
+library(LEA)
+library(robust)
+library(vegan)
+library(qvalue)
+library(data.table)
+library(qqman)
+library(stringr)
+setwd("/export2/home/longzq/syp/pda410/RDA/GEA_RDA/RDA_noadapt")
+gen=fread("/export2/home/longzq/syp/pda410/RDA/pda_pop83.freq",head=F)
+env=read.csv("/export2/home/longzq/syp/pda410/RDA/69bios_pop.csv",head=T)
+PC=read.table("/export2/home/longzq/syp/pda410/RDA/forward_selection_LD/pop83_structure.txt",head=T)
+Variables <- data.frame(env[,-c(4,5,6)], PC)
+LOCI=fread("/export2/home/longzq/syp/pda410/LEA/pda396/ID_position.txt",head=F)
+colnames(gen)=as.character(LOCI$V2)
+RDA_env <- rda(gen ~ bio2+bio4+bio12+bio15+srad_annual+vapr_annual+PHIHOX_M+OCDENS_M+UVB1+clay + Condition(PC1 + PC2 + PC3),  Variables)
+save(RDA_env,file="RDA_env")
+load.rda <- scores(RDA_env, choices=c(1:6), display="species") 
+outliers <- function(x,z){
+  lims <- mean(x) + c(-1, 1) * z * sd(x)     # find loadings +/-z sd from mean loading     
+  x[x < lims[1] | x > lims[2]]               # locus names in these tails
+}
+
+cand1 <- outliers(load.rda[,1],3)  
+cand2 <- outliers(load.rda[,2],3) 
+cand3 <- outliers(load.rda[,3],3) 
+cand4 <- outliers(load.rda[,4],3) 
+cand5 <- outliers(load.rda[,5],3) 
+cand6 <- outliers(load.rda[,6],3) 
+
+# if you needed to be very conservative and only identify those loci under very strong selection (i.e., minimize false positive rates), you could increase the number of standard deviations to 3.5 (two-tailed p-value = 0.0005).
+cand1 <- cbind.data.frame(rep(1,times=length(cand1)), names(cand1), unname(cand1))
+cand2 <- cbind.data.frame(rep(2,times=length(cand2)), names(cand2), unname(cand2))
+cand3 <- cbind.data.frame(rep(3,times=length(cand3)), names(cand3), unname(cand3))
+cand4 <- cbind.data.frame(rep(4,times=length(cand4)), names(cand4), unname(cand4))
+cand5 <- cbind.data.frame(rep(5,times=length(cand5)), names(cand5), unname(cand5))
+cand6 <- cbind.data.frame(rep(6,times=length(cand6)), names(cand6), unname(cand6))
+
+colnames(cand1) <- colnames(cand2) <- colnames(cand3) <- colnames(cand4)<- colnames(cand5)<-colnames(cand6) <- c("axis","snp","loading")
+write.table(cand1,file="result/cand1.txt",quote=F)
+write.table(cand2,file="result/cand2.txt",quote=F)
+write.table(cand3,file="result/cand3.txt",quote=F)
+write.table(cand4,file="result/cand4.txt",quote=F)
+write.table(cand5,file="result/cand5.txt",quote=F)
+write.table(cand6,file="result/cand6.txt",quote=F)

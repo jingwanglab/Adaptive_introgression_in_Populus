@@ -1,0 +1,30 @@
+.libPaths("D:/R/R_library")
+library(ggplot2)
+library(reshape2)
+library(RColorBrewer)
+library(dplyr)
+library(gridExtra)
+setwd("F:/pda_paper/Fig1/pca")
+syp=read.csv("pda410_pca.csv",header=T)
+
+p1=ggplot(syp,aes(PC1,PC2,color=factor(ecotype)))+xlab(label = "PC1 (10.40%)")+ylab(label = "PC2 (3.29%)")+
+  scale_color_manual(values=colors)+geom_point(alpha=1,size=1.5)+theme_bw() +  
+  theme(axis.text.x=element_text(size=8,family="sans",color="black"), axis.text.y=element_text(size=8,family="sans",color="black"), 
+        axis.title.y = element_text(size = 12,family="sans"), axis.title.x = element_text(size = 12,family="sans"),                 
+        plot.background = element_rect(fill = "white"),         
+        panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+        legend.key.size=unit(0.1,'inch'),
+        legend.position="none")+  
+  guides(col=guide_legend(ncol=1,title="POP",keyheight=1,default.unit="inch"))
+ggsave(p1,filename='pda410_pc1_2.pdf',width=5,height=4,dpi=600,limitsize = FALSE)
+
+p2=ggplot(syp,aes(PC3,PC4,color=factor(type)))+xlab(label = "PC3 (1.47%)")+ylab(label = "PC4 (0.73%)")+
+  scale_color_manual(values=colors)+geom_point(alpha=1,size=1)+theme_bw() +  
+  theme(axis.text.x=element_text(size=7,family="sans"), axis.text.y=element_text(size=7,family="sans"), 
+        axis.title.y = element_text(size = 10,family="sans"), axis.title.x = element_text(size = 10,family="sans"),                 
+        plot.background = element_rect(fill = "white"),         
+        panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+        legend.key.size=unit(0.1,'inch'),
+        legend.position="none")+  
+  guides(col=guide_legend(ncol=1,title="POP",keyheight=1,default.unit="inch"))
+ggsave(p2,filename='pda410_pc3_4.png',width=4,height=4,dpi=600,limitsize = FALSE)

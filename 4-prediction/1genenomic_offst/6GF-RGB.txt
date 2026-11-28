@@ -1,0 +1,202 @@
+.libPaths("I:/R/R_library")
+rm(list=ls())
+library(sf)
+library(ggplot2)
+library(data.table)
+setwd("F:/pda_paper/Fig5/5model/GF3/offset3")
+local_ave_dir="F:/pda_paper/Fig5/5model/GF3/local_reverse/local_summary"
+reverse_ave_dir="F:/pda_paper/Fig5/5model/GF3/local_reverse/reverse_summary"
+forward_ave_dir="F:/pda_paper/Fig5/5model/GF3/forward/forward_summary"
+
+world_shp=sf::st_read("E:/世界/世界.shp",crs = 4326)
+country_shp=sf::st_read("E:/world_china/world_China_line.shp",crs = 4326)
+
+creategroup <- function(tiff){
+  colnames(tiff)=c("x","y","bio_value")
+  var=max(tiff$bio_value)-min(tiff$bio_value)
+  min=min(tiff$bio_value)
+  tiff$level=
+    ifelse(tiff$bio_value>=min+var/20*19,'255',
+           ifelse(tiff$bio_value>=min+var/20*18,'253',
+                  ifelse(tiff$bio_value>=min+var/20*17,'250',
+                         ifelse(tiff$bio_value>=min+var/20*16,'247',
+                                ifelse(tiff$bio_value>=min+var/20*15,'244',
+                                       ifelse(tiff$bio_value>=min+var/20*14,'241',
+                                              ifelse(tiff$bio_value>=min+var/20*13,'237',
+                                                     ifelse(tiff$bio_value>=min+var/20*12,'235',
+                                                            ifelse(tiff$bio_value>=min+var/20*11,'230',
+                                                                   ifelse(tiff$bio_value>=min+var/20*10,'225',
+                                                                          ifelse(tiff$bio_value>=min+var/20*9,'220',
+                                                                                 ifelse(tiff$bio_value>=min+var/20*8,'215',
+                                                                                        ifelse(tiff$bio_value>=min+var/20*7,'210',
+                                                                                               ifelse(tiff$bio_value>=min+var/20*6,'205',
+                                                                                                      ifelse(tiff$bio_value>=min+var/20*5,'200',
+                                                                                                             ifelse(tiff$bio_value>=min+var/20*4,'180',
+                                                                                                                    ifelse(tiff$bio_value>=min+var/20*3,'140',
+                                                                                                                           ifelse(tiff$bio_value>=min+var/20*2,'100','0'
+                                                                                                                           ))))))))))))))))))
+  return(tiff)
+}
+
+
+SSP_list=c("ssp245_2080","ssp245_2100","ssp585_2080","ssp585_2100")
+
+pop_point=read.csv("F:/pda_paper/Fig1/Q2pop.csv",head=T)
+
+colors1=c("#70a5d9","#8f5ea4","#D55276")
+pop_point$species <- factor(pop_point$species,levels=c("Ne","mixed","rot"),ordered=TRUE)
+
+
+for (SSP in SSP_list){
+  indata_L=fread(paste(local_ave_dir,"/",SSP,"_local_summary.csv",sep=""))
+  indata_R=fread(paste(reverse_ave_dir,"/",SSP,"_reverse_summary.csv",sep=""))
+  indata_F=fread(paste(forward_ave_dir,"/",SSP,"_forward_summary.csv",sep=""))
+  data_offset3=merge(indata_F[,c("lon",'lat','ave_forward')],indata_R[,c("lon",'lat','ave_reverse')],by=c('lon','lat'))
+  data_offset3=merge(data_offset3[,c("lon",'lat','ave_forward','ave_reverse')],indata_L[,c("lon",'lat','ave_local')],by=c('lon','lat'))
+  local=creategroup(data_offset3[,c("lon",'lat','ave_local')])
+  colnames(local)=c('lon','lat','ave_local','local_red')
+  forward=creategroup(data_offset3[,c("lon",'lat','ave_forward')])
+  colnames(forward)=c('lon','lat','ave_forward','forward_green')
+  reverse=creategroup(data_offset3[,c("lon",'lat','ave_reverse')])
+  colnames(reverse)=c('lon','lat','ave_reverse','reverse_blue')
+  temp=merge(local,forward,by=c('lon','lat'))
+  data_offset3=merge(temp,reverse,by=c('lon','lat'))
+  data_offset3$local_red=as.numeric(data_offset3$local_red)
+  data_offset3$forward_green=as.numeric(data_offset3$forward_green)
+  data_offset3$reverse_blue=as.numeric(data_offset3$reverse_blue)
+  a=c()
+  for (i in 1:dim(data_offset3)[1]){
+    color=rgb(data_offset3$local_red[i],data_offset3$forward_green[i],data_offset3$reverse_blue[i],maxColorValue = 255 ) 
+    a<-append(a,color)
+  }
+  data_offset3$color=a
+  color=levels(factor(data_offset3$color))
+  #### point plot1  
+  p1=ggplot(data_offset3, aes(x=ave_local, y=ave_forward,color=factor(color)))  + geom_point(size=0.75) +
+    xlim(0,max(data_offset3$ave_local))+ylim(0,max(data_offset3$ave_forward))+
+    scale_color_manual(values=color)+geom_abline(slope = 1, intercept = 0)+
+    theme_bw()+labs(x='Local',y="Forward")+
+    theme(
+      text=element_text(family="sans"),
+      axis.text.x=element_text(angle=0,hjust=0.5,vjust=1,size=4.5,family="sans",color="black"),
+      axis.text.y=element_text(size=4.5,family="sans",color="black"), 
+      axis.ticks=element_line(
+        colour="black",
+        linewidth=.25,
+        linetype=1,
+        lineend=.05),
+      axis.title.y = element_text(size = 6.5,family="sans",color="black"),
+      legend.position="none",
+      axis.title.x = element_text(size = 6.5,family="sans",color="black"),
+      panel.background=element_rect(fill="white"),
+      plot.background = element_rect(fill = "white"),
+      panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+      plot.margin=unit(c(1,1,1,1),"mm"))
+  #### point plot2    
+  p2=ggplot(data_offset3, aes(x=ave_local, y=ave_reverse,color=factor(color)))  + 
+    xlim(0,max(data_offset3$ave_local))+ylim(0,max(data_offset3$ave_reverse))+
+    geom_abline(slope = 1, intercept = 0)+
+    geom_point(size=0.75) +
+    scale_color_manual(values=color)+
+    theme_bw()+labs(x='Local',y="Reverse")+
+    theme(
+      text=element_text(family="sans"),
+      axis.text.x=element_text(angle=0,hjust=0.5,vjust=1,size=4.5,family="sans",color="black"),
+      axis.text.y=element_text(size=4.5,family="sans",color="black"), 
+      axis.ticks=element_line(
+        colour="black",
+        linewidth=.25,
+        linetype=1,
+        lineend=.05),
+      axis.title.y = element_text(size = 6.5,family="sans",color="black"),
+      legend.position="none",
+      axis.title.x = element_text(size = 6.5,family="sans",color="black"),
+      panel.background=element_rect(fill="white"),
+      plot.background = element_rect(fill = "white"),
+      panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+      plot.margin=unit(c(1,1,1,1),"mm"))
+  #### point plot3    
+  p3=ggplot(data_offset3, aes(x=ave_forward, y=ave_reverse,color=factor(color)))  + geom_point(size=0.75) +
+    xlim(0,max(data_offset3$ave_forward))+ylim(0,max(data_offset3$ave_reverse))+
+    scale_color_manual(values=color)+geom_abline(slope = 1, intercept = 0)+
+    theme_bw()+labs(x='Forward',y="Reverse")+
+    theme(
+      text=element_text(family="sans"),
+      axis.text.x=element_text(angle=0,hjust=0.5,vjust=1,size=4.5,family="sans",color="black"),
+      axis.text.y=element_text(size=4.5,family="sans",color="black"), 
+      axis.ticks=element_line(
+        colour="black",
+        linewidth=.25,
+        linetype=1,
+        lineend=.05),
+      axis.title.y = element_text(size = 6.5,family="sans",color="black"),
+      legend.position="none",
+      axis.title.x = element_text(size = 6.5,family="sans",color="black"),
+      panel.background=element_rect(fill="white"),
+      plot.background = element_rect(fill = "white"),
+      panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+      plot.margin=unit(c(1,1,1,1),"mm"))
+  ######### 画地图 ##########
+  p=ggplot()+
+    geom_sf(fill="#F1F1F1",data=world_shp,linewidth=0.25)+
+    geom_raster(data=data_offset3,aes(x=lon,y=lat), pch=15,cex=0.5,col=rgb(data_offset3$local_red,data_offset3$forward_green,data_offset3$reverse_blue, max=255))+
+    geom_sf(fill="transparent",data=country_shp,linewidth=0.25,color="black")+
+    geom_point(data=pop_point,aes(x=lon,y=lat,fill=factor(species)),shape=21,color="black",stroke=0.7,size=2)+
+    scale_x_continuous(limits = c(83, 136.9))+
+    scale_y_continuous(limits = c(23, 55.4))+
+    labs(x='Longitude',y="Latitude")+
+    scale_fill_manual(name = "Map",values=color)+
+    scale_fill_manual(name = "Species", values = colors1) + 
+    annotate("text",
+             x = 130, y = 25,
+             label = gsub("ssp","SSP",SSP),
+             size = 5,
+             fontface = "bold.italic", 
+             family = "sans",
+             color = "black"
+    )+
+    theme_classic()+
+    theme_bw()+
+    theme(
+      text=element_text(family="sans"),
+      axis.text.x=element_text(angle=0,hjust=0.5,vjust=1,size=10,family="sans",color="black"),
+      axis.text.y=element_text(size=10,family="sans",color="black"), 
+      plot.title = element_text(
+        size = 12L,
+        hjust = 0.5
+      ),
+      axis.ticks=element_line(
+        colour="black",
+        linewidth=.25,
+        linetype=1,
+        lineend=.05),
+      axis.title.y = element_text(size = 12,family="sans",color="black"),
+      plot.subtitle = element_text(hjust = 0,size=12,family="sans"),
+      legend.key.size=unit(0.2,'inch'),
+      legend.title = element_text(size=13, color="black",vjust=0.5, hjust=0.5,family="sans"),
+      legend.position="none",
+      legend.background=element_rect(colour= "transparent" ,fill= "white" ,linewidth=1),
+      legend.text= element_text(size=9, color="black",vjust=0.5, hjust=0.5),
+      axis.title.x = element_text(size = 12,family="sans",color="black"),
+      panel.background=element_rect(fill="white"),
+      plot.background = element_rect(fill = "white"),
+      panel.grid.major =element_blank(), panel.grid.minor = element_blank(),
+      plot.margin=unit(c(1,1,1,1),"mm"))+
+    annotation_custom(
+      ggplotGrob(p1),
+      xmin = 81, xmax = 94,
+      ymin = 46.5, ymax = 56.7
+    )+
+    annotation_custom(
+      ggplotGrob(p2),
+      xmin = 94, xmax = 107.5,
+      ymin = 46.5, ymax = 56.7
+    )+
+    annotation_custom(
+      ggplotGrob(p3),
+      xmin = 81, xmax = 94,
+      ymin = 36.5, ymax = 46.5
+    )
+  ggsave(p,filename = paste("offset3_",SSP,".png",sep=""),width=6,height=5,dpi=1000)
+  ggsave(p,filename = paste("offset3_",SSP,".pdf",sep=""),width=6,height=5,dpi=1000)
+}

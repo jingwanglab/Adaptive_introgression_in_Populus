@@ -1,0 +1,127 @@
+.libPaths("I:/R/R_library")
+rm(list=ls())
+library(biomod2)
+library(terra)
+library(raster)
+library(earth)
+library(mgcv)
+setwd("F:/pda_paper/Fig5/GDM/biomod2/ensemble/run")
+
+linegage_list=c("pda","mixed","pro")
+model_list=c("BCC-CSM2-MR","CMCC-ESM2","MPI-ESM1-2-HR")
+SSP_list=c("ssp245_2080","ssp245_2100","ssp585_2080","ssp585_2100")
+
+select_var=c("bio1_cut","bio2_cut","bio3_cut","bio5_cut","bio13_cut","bio14_cut","bio15_cut")
+nowtif_dir="F:/pda_paper/Fig5/GDM/biomod2/now_tif"
+future_dir="F:/pda_paper/Fig5/GDM/biomod2/future_cuttif"
+
+outdir_CV="F:/pda_paper/Fig5/GDM/biomod2/ensemble/CV"
+outdir_tif_now="F:/pda_paper/Fig5/GDM/biomod2/ensemble/tiff_now"
+outdir_tif_future="F:/pda_paper/Fig5/GDM/biomod2/ensemble/tiff_future"
+outdir_tif_diff="F:/pda_paper/Fig5/GDM/biomod2/ensemble/tiff_difference"
+
+## ----------------------------------------------------------------------- #
+########## now projection ##########
+myBiomodData <- list()
+myBiomodModelOut <- list()
+myBiomodEM <- list()
+myBiomodProj <- list()
+myBiomodEMProj <- list()
+CurrentProj <- list()
+FutureProj <- list()
+myBiomodRangeSize <- list()
+
+for (sp in linegage_list){
+  DataSpecies=read.csv("F:/pda_paper/Fig5/GDM/biomod2/coord82_2.csv",head=T)
+  myRespName <- sp
+  # Keep only presence informations
+  DataSpecies <- DataSpecies[which(DataSpecies[, myRespName] == 1), ]
+  # Get corresponding presence/absence data
+  myResp <- as.numeric(DataSpecies[, myRespName])
+  # Get corresponding XY coordinates
+  myRespXY <- DataSpecies[, c('lon', 'lat')]
+  bioclim_current <- stack(list.files(path=nowtif_dir, pattern = ".tif", full.names=TRUE)) 
+  bioclim_current=bioclim_current[[select_var]]
+  myExpl <- terra::rast(bioclim_current)
+  
+  myBiomodData[[paste0(sp)]] <- BIOMOD_FormatingData(resp.var = myResp,
+                                                     expl.var = myExpl,
+                                                     resp.xy = myRespXY,
+                                                     resp.name = myRespName,
+                                                     PA.nb.rep = 3,
+                                                     PA.strategy = 'random',
+                                                     PA.nb.absences = 1000)
+  
+  myBiomodModelOut[[paste0(sp)]] <- BIOMOD_Modeling(bm.format = myBiomodData[[paste0(sp)]],
+                                                    modeling.id = 'AllModels',
+                                                    models = c("MAXENT","GLM","GBM","MARS"),
+                                                    CV.strategy = 'random',
+                                                    CV.nb.rep = 3,
+                                                    CV.perc = 0.8,
+                                                    OPT.strategy = 'bigboss',
+                                                    metric.eval = c("ACCURACY", "TSS", "ROC"),
+                                                    var.import = 3,
+                                                    seed.val = 42)
+  
+  myBiomodEM[[paste0(sp)]] <- BIOMOD_EnsembleModeling(bm.mod = myBiomodModelOut[[paste0(sp)]],
+                                                      models.chosen = 'all',
+                                                      em.by = 'all',
+                                                      em.algo = c('EMmean'),
+                                                      metric.select = c("ROC"),
+                                                      metric.select.thresh = c(0.7),
+                                                      metric.eval = c("ACCURACY", "TSS", "ROC"),
+                                                      var.import = 3,
+                                                      seed.val = 42)
+  
+  cv_results <- get_evaluations(myBiomodEM[[paste0(sp)]])
+  cv_importance <- get_variables_importance(myBiomodEM[[paste0(sp)]])
+  write.csv(cv_results,file=paste0(outdir_CV,"/cv_results_",sp,".csv"),quote=F,row.names = F)
+  write.csv(cv_importance,file=paste0(outdir_CV,"/cv_importance_",sp,".csv"),quote=F,row.names = F)
+  
+  myBiomodProj[[paste0(sp)]] <- BIOMOD_Projection(bm.mod = myBiomodModelOut[[paste0(sp)]],
+                                                  proj.name = paste0("Current_",sp),
+                                                  new.env = myExpl,
+                                                  models.chosen = 'all',
+                                                  build.clamping.mask = TRUE)
+  myBiomodEMProj[[paste0(sp)]] <- BIOMOD_EnsembleForecasting(bm.em = myBiomodEM[[paste0(sp)]],
+                                                             bm.proj = myBiomodProj[[paste0(sp)]],
+                                                             models.chosen = 'all',
+                                                             metric.binary = 'all',
+                                                             metric.filter = 'all')
+
+  CurrentProj[[paste0(sp)]] <- get_predictions(myBiomodEMProj[[paste0(sp)]],
+                                               metric.binary = "ROC",
+                                               model.as.col = TRUE)
+  writeRaster(CurrentProj[[paste0(sp)]],paste0(outdir_tif_now,"/",sp,"_now.tif"), overwrite=TRUE)
+}
+
+## ----------------------------------------------------------------------- #
+########## future projection ##########
+for (SSP in SSP_list){
+  for (Model in model_list){
+    indir_future=paste0(future_dir,"/",Model,"/",SSP)
+    bioclim_future <- stack(list.files(path=indir_future, pattern = ".tif", full.names=TRUE)) 
+    bioclim_future=bioclim_future[[select_var]]
+    myExplFuture <- terra::rast(bioclim_future)
+    for (sp in linegage_list){
+      outindex=paste0(SSP,"_",Model,"_",sp)
+      myBiomod_FutureProj <- BIOMOD_Projection(bm.mod = myBiomodModelOut[[paste0(sp)]],
+                                               proj.name = paste0("Future_",outindex),
+                                               new.env = myExplFuture,
+                                               models.chosen = 'all',
+                                               build.clamping.mask = TRUE)
+      myBiomod_Future_EMPProj <- BIOMOD_EnsembleForecasting(bm.em = myBiomodEM[[paste0(sp)]],
+                                                            bm.proj = myBiomod_FutureProj,
+                                                            models.chosen = 'all',
+                                                            metric.binary = 'all',
+                                                            metric.filter = 'all')
+
+      FutureProj <- get_predictions(myBiomod_Future_EMPProj ,
+                                    metric.binary = "ROC",
+                                    model.as.col = TRUE)
+      writeRaster(FutureProj,paste0(outdir_tif_future,"/",SSP,"/",outindex,"_future.tif"), overwrite=TRUE)
+      myBiomodRangeSize <- BIOMOD_RangeSize(proj.current = CurrentProj[[paste0(sp)]], proj.future = FutureProj)
+      writeRaster(myBiomodRangeSize$Diff.By.Pixel,paste0(outdir_tif_diff,"/",SSP,"/",outindex,"_diff.tif"), overwrite=TRUE)
+    }  
+  }
+}

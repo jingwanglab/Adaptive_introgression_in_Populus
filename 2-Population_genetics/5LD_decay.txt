@@ -1,0 +1,7 @@
+cd /usr_storage2/syp/DOCTOR/type5/LDdecay;/usr_storage2/syp/software/PopLDdecay-3.42/bin/PopLDdecay -InVCF /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz -MAF 0.005 -SubPop center_15.txt -OutType 1 -OutStat run/center
+cd /usr_storage2/syp/DOCTOR/type5/LDdecay;/usr_storage2/syp/software/PopLDdecay-3.42/bin/PopLDdecay -InVCF /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz -MAF 0.005 -SubPop pda_15.txt -OutType 1 -OutStat run/pda
+cd /usr_storage2/syp/DOCTOR/type5/LDdecay;/usr_storage2/syp/software/PopLDdecay-3.42/bin/PopLDdecay -InVCF /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz -MAF 0.005 -SubPop pro_15.txt -OutType 1 -OutStat run/pro   
+
+
+plot:
+/usr_storage2/syp/software/PopLDdecay-3.42/bin/Plot_MultiPop.pl -inList complex.list -output complex

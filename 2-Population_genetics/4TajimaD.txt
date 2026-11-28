@@ -1,0 +1,49 @@
+cd /usr_storage2/syp/DOCTOR/pro_pda/type5/TajimaD;vcftools --gzvcf /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz --TajimaD 10000 --keep /usr_storage2/syp/DOCTOR/pro_pda/type5/pop/pda.txt --out pda
+cd /usr_storage2/syp/DOCTOR/pro_pda/type5/TajimaD;vcftools --gzvcf /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz --TajimaD 10000 --keep /usr_storage2/syp/DOCTOR/pro_pda/type5/pop/center.txt --out center
+cd /usr_storage2/syp/DOCTOR/pro_pda/type5/TajimaD;vcftools --gzvcf /usr_storage2/syp/DOCTOR/pro_pda/prune_SNP/pda410_SNP.recode.vcf.gz --TajimaD 10000 --keep /usr_storage2/syp/DOCTOR/pro_pda/type5/pop/pro.txt --out pro
+
+plot:
+
+.libPaths("I:/R/R_library")
+library(ggplot2)
+rm(list=ls())
+setwd("C:/Users/SYP/Desktop/pro_pda414/type5/TajimaD")
+plotdata=read.table("TajimaD10_summary.txt",head=T)
+
+plot_temp=subset(plotdata,plotdata$type=="center")
+mean(plot_temp$value)
+
+pda= -0.08108084
+BC2=-0.2117655
+center=-0.08485463
+BC1=0.2784776
+pro=0.4569664
+plotdata$type <- factor(plotdata$type,levels=c("center","BC2","BC1","pda","pro"),ordered=TRUE)
+
+colors<-c("#FFBE98","#c9cbcc","#767476","#70a5d9","#D55276")
+p=ggplot(plotdata,aes(x=value,color=type))+
+  geom_density(size=1) +
+  scale_colour_manual(values=colors)+
+  geom_vline(aes(xintercept=pda), colour="#70a5d9", linetype="dashed",linewidth=0.8)+
+  geom_vline(aes(xintercept=BC2), colour="#c9cbcc", linetype="dashed",linewidth=0.8)+
+  geom_vline(aes(xintercept=center), colour="#FFBE98", linetype="dashed",linewidth=0.8)+
+  geom_vline(aes(xintercept=BC1), colour="#767476", linetype="dashed",linewidth=0.8)+
+  geom_vline(aes(xintercept=pro), colour="#D55276", linetype="dashed",linewidth=0.8)+
+  labs(x="Tajima's D", y="Density") +
+  theme_bw() +
+  theme(
+    axis.ticks=element_line(
+      colour="black",
+      linewidth=.5,
+      linetype=1,
+      lineend=.5),
+    axis.text.x=element_text(size=11,family="sans",color="black"),
+    axis.text.y=element_text(size=11,family="sans",color="black"),
+    axis.title.x = element_text(size = 14,color="black",family="sans"),
+    axis.title.y = element_text(size = 14,color="black",family="sans"),
+    panel.background=element_rect(fill="white"),
+    legend.position = "none",panel.border=element_blank(),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line(color ="black",linewidth=0.6))
+ggsave(p,filename="D_10kb.pdf",width=4,height=4)

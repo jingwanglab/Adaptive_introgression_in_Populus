@@ -1,0 +1,163 @@
+library(vcfR)
+library(poppr)
+library(dplyr)
+#library(raster)
+library(AlleleShift)
+library(mgcv)
+library(ggplot2)
+library(reshape2)
+setwd("/SYP_storage1/syp/Alleleshift")
+
+future_file="/SYP_storage1/syp/Alleleshift/future82/BCC/BCC_ssp585_2100_82.csv"
+SSP <- basename(future_file)
+SSP <- sub("_82\\.csv$", "", SSP)
+
+
+#Load vcf file
+intro=read.vcfR(file="yuce7977.recode.vcf")
+intro.genind <- vcfR2genind(intro)
+#Load sampling information
+info=read.table("pop_info.txt",head=T) 
+rownames(info)=info$vcf_ID
+info=info[rownames(intro.genind@tab),]  ###### reorder
+
+#####Calculate allele frequency for 3 lineages #####
+pop(intro.genind)=info$ecotype2 
+intro.genpop3=adegenet::genind2genpop(intro.genind)
+fre=makefreq(intro.genpop3)%>%data.frame() #calculate Allele frequency
+fre_t=t(fre)%>%data.frame()
+fre_t$id=rownames(fre_t)
+fre_t=tidyr::separate(data=fre_t,col=id,into=c("chr","pos","allele"),sep="\\.")
+fre_t=tidyr::unite(fre_t,"loci",4:5,sep=":")
+
+
+intro_dataset=read.table("intro_ID.txt",head=T)
+
+fre_t$state=0
+fre_t$state[fre_t$loci %in% intro_dataset$ID] <- 1
+
+#####Calculate allele frequency for 82 pops #####
+pop(intro.genind)=info$pop 
+intro.genpop82=adegenet::genind2genpop(intro.genind)
+pop_site=unique(info[,c("pop","ecotype2")])
+rownames(pop_site)=pop_site$pop
+pop_site=pop_site[rownames(intro.genpop82$tab),]
+
+#Load current biocliam variables
+baseline.env=read.table("pda82_now.txt",head=T)
+baseline.env=baseline.env[,c(1:25)]
+rownames(baseline.env)=baseline.env$pop
+baseline.env=baseline.env[rownames(pop_site),]
+### all(pop_site$pop == baseline.env$pop)
+rownames(baseline.env)=rownames(pop_site)
+
+#Load future biocliam variables
+
+future.env=read.table(future_file,head=T)
+rownames(future.env)=future.env$pop
+future.env=future.env[rownames(pop_site),]
+rownames(future.env)=rownames(pop_site)
+#all(pop_site$pop == future.env$pop)
+
+bio=c("bio2","bio3","bio4","bio6","bio7","bio9","bio11","bio12","bio13","bio14","bio15","bio16","bio17","bio18","bio19") #specify which predictor variables are used
+
+#################### alleleshift model
+###
+#count.model <- count.model(intro.genpop82, env.data=baseline.env[,bio], ordistep=F,cca.model =F)
+#save(count.model,file="count_model.data")
+load("count_model.data")
+
+#pred.baseline <- count.pred(count.model, env.data=baseline.env[,bio])
+#save(pred.baseline,file="pred_baseline.data")
+load("pred_baseline.data")
+###
+freq.model <- freq.model(pred.baseline)
+freq.baseline <- freq.pred(freq.model,count.predicted=pred.baseline)
+
+#plotA1 <- freq.ggplot(freq.baseline, 
+#                      plot.best=TRUE,
+#                      ylim=c(0.0, 0.8)) #select population with R2 > 0.5
+
+#alleleshift predict
+####future
+pred.future <- count.pred(count.model, env.data=future.env[,bio])
+
+freq.future <- freq.pred(freq.model,
+                            count.predicted=pred.future)
+
+
+freq.future=tidyr::separate(freq.future,Allele,c("chr","pos","status"),sep="\\.")
+freq.future=tidyr::unite(freq.future,"id",c("chr","pos"), sep=":", remove = T)
+freq.future=arrange(freq.future,id)
+
+n=nrow(freq.future)/length(unique(freq.future$Pop))
+n
+res.future.list=list()
+
+for(i in c(1:n)){
+  res.future.list[i]=list(freq.future[(c(1:length(unique(freq.future$Pop)))+82*(i-1)),][,c("id","Pop","status","Allele.freq","Bp","Ap","Freq.e2","increasing")])
+  res.future.list[[i]]=arrange(res.future.list[[i]],Pop)
+  names(res.future.list)[i]=unique(res.future.list[[i]]$id)
+}
+
+for(i in 1:length(res.future.list)){
+  print(i)
+  name=names(res.future.list)[i]
+  row.names(res.future.list[[i]])=res.future.list[[i]]$Pop
+  status=res.future.list[[i]]$status%>%unique()%>%as.integer();status
+    data=data.frame(id=1:82)
+    data$id=res.future.list[[i]][,"id"]
+    data$Pop=res.future.list[[i]][,"Pop"]
+    data$status=abs(1-status)
+    data$Allele.freq=1-res.future.list[[i]][,"Allele.freq"]
+    data$Ap=res.future.list[[i]][,"Bp"]
+    data$Bp=res.future.list[[i]][,"Ap"]
+    data$Freq.e2=1-res.future.list[[i]][,"Freq.e2"]
+    data$increasing=!res.future.list[[i]][,"increasing"]
+    res.future.list[[i]]=data
+    names( res.future.list)[i]=name
+  res.future.list[[i]]$time=SSP
+}
+
+#Summarize allele frequencies across the different time periods for each locus 
+
+af_summ=data.frame()
+
+for(i in (1:length(res.future.list)) ){
+  res.lgm.list.mod.12=list(res.future.list[[i]])
+  res.lgm.list.mod.12.df=do.call(rbind,res.lgm.list.mod.12)
+  res.lgm.list.mod.12.current=res.lgm.list.mod.12.df
+  res.lgm.list.mod.12.current=res.lgm.list.mod.12.current[,c("Pop","Allele.freq","id","time","increasing","status")]
+  res.lgm.list.mod.12.current$time="Current"
+  res.lgm.list.mod.12.current$increasing=NA
+  colnames(res.lgm.list.mod.12.current)=c("Pop","Freq.e2","id","time","increasing","status")
+  res.lgm.list.mod.12.df=res.lgm.list.mod.12.df[,c("Pop","Freq.e2","id","time","increasing","status")]
+  res.lgm.list.mod.12.df$status=as.numeric(res.lgm.list.mod.12.df$status)
+  res.lgm.list.mod.12.df=rbind(res.lgm.list.mod.12.current,res.lgm.list.mod.12.df)
+  res.lgm.list.mod.12.df$time=factor(res.lgm.list.mod.12.df$time,level=c("Current",SSP),labels=c("Current",SSP))
+  label_text=unique(res.lgm.list.mod.12.df$Allele)
+  
+  #mean allele frequency
+  res.lgm.list.mod.12.df.mod=res.lgm.list.mod.12.df%>%group_by(time)%>%dplyr::summarise(m_freq=mean(Freq.e2),id=id,status=status,time=time)%>%unique()
+  res.lgm.list.mod.12.df.mod$status=as.numeric(res.lgm.list.mod.12.df.mod$status)
+  res.lgm.list.mod.12.df.mod.m=dcast( res.lgm.list.mod.12.df.mod%>%as.data.frame(),id + status ~time,value.var="m_freq")
+  af_summ=rbind( af_summ,res.lgm.list.mod.12.df.mod.m)
+}
+
+write.csv(af_summ,file="af_summ.csv",quote=F,row.names=F)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

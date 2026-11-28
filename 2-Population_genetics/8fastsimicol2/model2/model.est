@@ -1,0 +1,19 @@
+// Priors and rules file
+// *********************
+[PARAMETERS]
+//#isInt?	#name	#dist.#min	#max
+//all Ns are in number of haploid individuals
+1	ANCT	unif	10000	1000000	output  bounded
+1	NPOP1	unif	10000	1000000	output  bounded
+1	NPOP2	unif	10000	1000000	output  bounded
+1	NPOP3	unif	10000	1000000	output  bounded
+1	TADMIX	unif	10000	20000	output  bounded
+1	TINT	unif	10000	40000	output  bounded	
+0	m1	logunif	0.5	0.9	output  bounded
+
+[RULES]
+
+[COMPLEX PARAMETERS]
+1 TDIV = TADMIX + TINT output
+0 RES = ANCT/NPOP1 hide
+
